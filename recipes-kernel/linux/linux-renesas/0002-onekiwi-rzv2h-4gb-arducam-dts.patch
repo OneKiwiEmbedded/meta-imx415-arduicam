@@ -1,0 +1,98 @@
+From: quangdinhxuan <quang.dinh@ontech.com.vn>
+Subject: [PATCH] arm64: dts: onekiwi-rzv2h-4gb: Arducam IMX415 camera
+
+clk_ext_camera 24 MHz, imx415a@37 on i2c6_csi0 (link 360 MHz), imx415b and
+csi21 removed, ISP uses imx415a only.
+---
+diff --git a/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts b/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
+index 46cda35df..def248cd6 100644
+--- a/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
++++ b/arch/arm64/boot/dts/renesas/onekiwi-rzv2h-4gb.dts
+@@ -169,7 +169,7 @@ clk_32k: osc32k {
+ 	clk_ext_camera: clk_ext_camera {
+  		compatible = "fixed-clock";
+  		#clock-cells = <0>;
+-		clock-frequency = <74250000>;
++		clock-frequency = <24000000>;	/* Arducam IMX415 module: 24 MHz INCK */
+  	};
+  
+ 	imx415_ovdd_1v8: 1p8v {
+@@ -462,17 +462,7 @@ csi20_in: endpoint {
+ };
+ 
+ &csi21 {
+-	status = "okay";
+-
+-	ports {
+-		port {
+-			csi21_in: endpoint {
+-				clock-lanes = <0>;
+-				data-lanes = <1 2 3 4>;
+-				remote-endpoint = <&imx415b_to_csi21>;
+-			};
+-		};
+-	};
++	status = "disabled";	/* Arducam: single camera on CSI20 */
+ };
+ 
+ &csi22 {
+@@ -597,8 +587,8 @@ &iq {
+ };
+ 
+ &isp {
+-	sensor-i2c = <&imx415a &imx415b>;
+-	sensor-default-preset-mode = <0 1>;
++	sensor-i2c = <&imx415a>;
++	sensor-default-preset-mode = <0>;
+ 	status = "okay";
+ };
+ 
+@@ -606,26 +596,6 @@ &i2c1 {
+ 	pinctrl-0 = <&i2c1_pins>;
+ 	pinctrl-names = "default";
+ 	status = "okay";
+-
+-	imx415b: imx415@1a {
+-		compatible = "sony,imx415";
+-		reg = <0x1a>;
+-		//slave-mode;
+-		clock-names = "inck";
+-		clocks = <&clk_ext_camera>;
+-		ovdd-supply = <&imx415_ovdd_1v8>;
+-		avdd-supply = <&imx415_avdd_2v9>;
+-		dvdd-supply = <&imx415_dvdd_1v1>;
+-		reset-gpios = <&pinctrl RZG2L_GPIO(1, 4) GPIO_ACTIVE_LOW>;
+-		port {
+-			imx415b_to_csi21: endpoint {
+-				clock-lanes = <0>;
+-				data-lanes = <1 2 3 4>;
+-				link-frequencies = /bits/ 64 <445500000 445500000 445500000 445500000>;
+- 				remote-endpoint = <&csi21_in>;
+-			};
+-		};
+-	};
+ };
+ 
+ &i2c4_csi3 {
+@@ -675,9 +645,9 @@ adv7535_out: endpoint@1 {
+ &i2c6_csi0 {
+ 	status = "okay";
+ 
+-	imx415a: imx415@1a {
++	imx415a: imx415@37 {
+ 		compatible = "sony,imx415";
+-		reg = <0x1a>;
++		reg = <0x37>;	/* Arducam IMX415 I2C address */
+ 		clock-names = "inck";
+ 		clocks = <&clk_ext_camera>;
+ 		ovdd-supply = <&imx415_ovdd_1v8>;
+@@ -688,7 +658,8 @@ port {
+ 			imx415a_to_csi20: endpoint {
+ 				clock-lanes = <0>;
+ 				data-lanes = <1 2 3 4>;
+-				link-frequencies = /bits/ 64 <445500000 445500000 445500000 445500000>;
++				/* 720 Mbps/lane (24 MHz INCK mode in imx415.c) */
++				link-frequencies = /bits/ 64 <360000000 360000000 360000000 360000000>;
+ 				remote-endpoint = <&csi20_in>;
+ 			};
+ 		};
